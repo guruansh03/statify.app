@@ -110,7 +110,7 @@ Supports playback controls (play/pause, skip, previous), progress tracking, and 
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | UI font |
 | [Space Mono](https://fonts.google.com/specimen/Space+Mono) | Monospace labels |
 
-No frameworks. No build step required: the libraries are self-hosted in `vendor/` (same pinned versions as the CDN builds), so the folder can be served as-is. `npm run build` produces the same site in `dist/`.
+No frameworks. No build step required: the libraries are self-hosted in `vendor/` (same pinned versions as the CDN builds), so the folder can be served as-is. If `index.html` is opened on its own without `vendor/`, it loads the same versions from cdnjs instead. `npm run build` produces the same site in `dist/`.
 
 ---
 
