@@ -1,0 +1,153 @@
+/* ═══════════ PHASE 2 STYLES ═══════════ */
+
+/* ── Shared Phase 2 ── */
+.p2-section { margin-bottom: 48px }
+.p2-empty { font-family: var(--mono); font-size: .68rem; color: var(--muted2); padding: 28px; text-align: center; border: 1px dashed var(--border); border-radius: var(--r) }
+
+/* ── 1. Loyalty Score ── */
+.loyalty-chart-wrap { position: relative; height: 130px; margin-bottom: 8px }
+.loyalty-chart-wrap canvas { width: 100% !important; height: 130px !important }
+.loyalty-legend { display: flex; gap: 16px; margin-top: 6px }
+.loyalty-leg-item { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: .55rem; color: var(--muted) }
+.loyalty-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
+.loyalty-leg-line { width: 14px; height: 2px; flex-shrink: 0 }
+
+/* ── 2. First Heard Scatter ── */
+.scatter-outer { position: relative; height: 220px }
+.scatter-outer canvas { width: 100% !important; height: 220px !important }
+
+/* ── 3. Rediscovery ── */
+.rd-list { display: flex; flex-direction: column; gap: 10px }
+.rd-card { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px }
+.rd-card-top { display: flex; gap: 12px; align-items: center; margin-bottom: 8px }
+.rd-card-rank { width: 22px; height: 22px; border-radius: 50%; background: var(--s3); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: .55rem; color: var(--muted); flex-shrink: 0 }
+.rd-track-name { font-size: .88rem; font-weight: 600 }
+.rd-artist-name { font-size: .72rem; color: var(--muted); margin-top: 1px }
+.rd-timeline { display: flex; align-items: center; gap: 8px; margin-top: 6px }
+.rd-tl-start, .rd-tl-end { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0 }
+.rd-tl-dot-fill { width: 10px; height: 10px; border-radius: 50%; background: var(--g) }
+.rd-tl-sdate { font-family: var(--mono); font-size: .48rem; color: var(--muted) }
+.rd-tl-segment { flex: 1; height: 4px; background: var(--s3); border-radius: 2px; overflow: hidden }
+.rd-tl-bar { height: 100%; background: var(--amber); border-radius: 2px; min-width: 4px }
+.rd-gap-badge { font-family: var(--mono); font-size: .58rem; color: var(--amber); background: rgba(245,166,35,.1); border: 1px solid rgba(245,166,35,.25); padding: 2px 8px; border-radius: 2px; white-space: nowrap; flex-shrink: 0; margin-left: auto }
+
+/* ── 4. Seasonal Personality ── */
+.seasonal-radar-wrap { display: flex; justify-content: center; align-items: center }
+.seasonal-radar-wrap canvas { width: 100% !important; max-width: 420px !important }
+.seasonal-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px }
+.season-card { background: var(--s2); border-radius: var(--r); padding: 12px; border-top: 2px solid transparent }
+.season-card-name { font-family: var(--mono); font-size: .56rem; letter-spacing: .1em; margin-bottom: 6px }
+.season-tag { font-size: .58rem; background: rgba(29,185,84,.08); color: var(--g); border: 1px solid rgba(29,185,84,.18); padding: 2px 6px; border-radius: 2px; margin-right: 4px; margin-bottom: 3px; display: inline-block; transition: color .55s, background .55s, border-color .55s }
+body.yt-theme .season-tag { color: var(--g); background: rgba(255,0,0,.08); border-color: rgba(255,0,0,.18) }
+.season-skip { font-family: var(--mono); font-size: .5rem; color: var(--muted); margin-top: 5px }
+
+/* ── 5. Skip Psychology ── */
+.skip-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.skip-col-hdr { font-family: var(--mono); font-size: .62rem; letter-spacing: .08em; margin-bottom: 10px }
+.skip-row-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px }
+.skip-row-name { font-size: .78rem; font-weight: 500; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.skip-bar-wrap { width: 52px; height: 5px; background: var(--s3); border-radius: 2px; flex-shrink: 0 }
+.skip-bar-fill { height: 100%; border-radius: 2px }
+.skip-pct { font-family: var(--mono); font-size: .52rem; color: var(--muted); width: 36px; text-align: right; flex-shrink: 0 }
+
+/* ── 6. Guilty Pleasure ── */
+.guilty-reveal-all { font-family: var(--mono); font-size: .6rem; background: none; border: 1px solid var(--border2); color: var(--muted); padding: 5px 14px; border-radius: 3px; cursor: pointer; margin-bottom: 14px; transition: all .2s }
+.guilty-reveal-all:hover { border-color: var(--g); color: var(--g) }
+body.yt-theme .guilty-reveal-all:hover { border-color: var(--g); color: var(--g) }
+.guilty-row-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--s2); border-radius: var(--r); margin-bottom: 6px; border: 1px solid var(--border) }
+.guilty-blur-text { flex: 1; font-size: .82rem; font-weight: 600; filter: blur(6px); transition: filter .4s; user-select: none; cursor: pointer }
+.guilty-blur-text.revealed { filter: blur(0) }
+.guilty-reveal-btn { font-family: var(--mono); font-size: .52rem; background: var(--s3); border: 1px solid var(--border2); color: var(--muted); border-radius: 3px; padding: 3px 8px; cursor: pointer; white-space: nowrap; transition: all .2s; flex-shrink: 0 }
+.guilty-reveal-btn:hover { color: var(--g); border-color: var(--g) }
+body.yt-theme .guilty-reveal-btn:hover { color: var(--g); border-color: var(--g) }
+.guilty-time-pct { font-family: var(--mono); font-size: .58rem; color: var(--amber); flex-shrink: 0 }
+
+/* ── 7. Comfort (tabbed) ── */
+.comfort-tabs-row { display: flex; gap: 6px; margin-bottom: 14px }
+.comfort-tab { font-family: var(--mono); font-size: .6rem; padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; transition: all .18s; letter-spacing: .05em }
+.comfort-tab.act { border-color: var(--g); color: var(--g); background: rgba(29,185,84,.07) }
+body.yt-theme .comfort-tab.act { border-color: var(--g); color: var(--g); background: rgba(255,0,0,.07) }
+.comfort-pane { display: none }
+.comfort-pane.act { display: block }
+.comfort-grid-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 8px }
+.comfort-item-card { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; transition: border-color .2s, transform .2s }
+.comfort-item-card:hover { border-color: var(--border2); transform: translateY(-2px) }
+.ci-name { font-size: .82rem; font-weight: 600; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ci-count { font-family: var(--mono); font-size: .62rem; color: var(--g); transition: color .55s }
+body.yt-theme .ci-count { color: var(--g) }
+.ci-sub { font-family: var(--mono); font-size: .5rem; color: var(--muted); margin-top: 2px }
+/* Artist comfort expanded sub-tracks */
+.comfort-artist-card { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin-bottom: 8px }
+.ca-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px }
+.ca-init { width: 34px; height: 34px; border-radius: 50%; background: rgba(29,185,84,.12); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: .7rem; color: var(--g); font-weight: 700; flex-shrink: 0; transition: background .55s, color .55s }
+body.yt-theme .ca-init { background: rgba(255,0,0,.12); color: var(--g) }
+.ca-name { font-size: .88rem; font-weight: 600; flex: 1 }
+.ca-total { font-family: var(--mono); font-size: .68rem; color: var(--g); transition: color .55s }
+body.yt-theme .ca-total { color: var(--g) }
+.ca-tracks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px }
+.ca-track-chip { font-size: .68rem; background: var(--s3); border: 1px solid var(--border); padding: 3px 8px; border-radius: 3px; color: var(--text2) }
+
+/* ── 8. Hyperfixation — 5C spike arc + 5E pulse dots ── */
+.hyper-views { display: flex; gap: 8px; margin-bottom: 14px }
+.hyper-view-btn { font-family: var(--mono); font-size: .58rem; padding: 4px 12px; border-radius: 3px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; transition: all .18s }
+.hyper-view-btn.act { border-color: var(--g); color: var(--g); background: rgba(29,185,84,.07) }
+body.yt-theme .hyper-view-btn.act { border-color: var(--g); color: var(--g); background: rgba(255,0,0,.07) }
+.hyper-pane { display: none }
+.hyper-pane.act { display: block }
+/* 5C arc */
+.hyper-arc-list { display: flex; flex-direction: column; gap: 12px }
+.hyper-arc-item { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px }
+.hyper-arc-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px }
+.hyper-arc-artist { font-size: .88rem; font-weight: 600 }
+.hyper-arc-meta { font-family: var(--mono); font-size: .55rem; color: var(--muted) }
+.hyper-arc-svg-wrap { height: 40px }
+.hyper-arc-peak { font-family: var(--mono); font-size: .52rem; color: var(--g); margin-top: 4px; transition: color .55s }
+body.yt-theme .hyper-arc-peak { color: var(--g) }
+/* 5E pulse */
+.hyper-pulse-wrap { }
+.hyper-pulse-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px }
+.hyper-pulse-leg { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: .52rem; color: var(--muted) }
+.hyper-pulse-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
+.hyper-pulse-dots { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.hpd { border-radius: 50%; cursor: pointer; transition: transform .15s; flex-shrink: 0 }
+.hpd:hover { transform: scale(1.4); z-index: 5; position: relative }
+/* Hyperfixation cards */
+.hyper-cards-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr)); gap:12px }
+.hyper-card { display: flex; gap: 14px; background: var(--s2); border:1px solid var(--border); border-radius: var(--r); padding: 16px; cursor: default }
+.hyper-card:hover { border-color: var(--g) }
+.hyper-card-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--s3); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: .65rem; font-weight: 700; flex-shrink: 0; color: var(--text) }
+.hyper-card-body { flex: 1; min-width: 0 }
+.hyper-card-artist { font-size: .88rem; font-weight: 700; margin-bottom: 2px }
+.hyper-card-meta { font-family: var(--mono); font-size: .55rem; color: var(--muted); margin-bottom: 8px }
+.hyper-card-stats { display: flex; gap: 12px; font-family: var(--mono); font-size: .55rem; color: var(--text2); margin-bottom: 8px }
+.hyper-card-stats span { background: var(--s3); padding: 2px 8px; border-radius: 3px; white-space: nowrap }
+.hyper-card-weekly { display: flex; flex-wrap: wrap; gap: 4px }
+.hyper-week-chip { font-family: var(--mono); font-size: .48rem; padding: 2px 6px; border-radius: 3px; color: #fff; white-space: nowrap }
+.hyper-week-chip span { opacity: .7; margin-left: 3px }
+.hyper-pulse-hint { font-family: var(--mono); font-size: .52rem; color: var(--muted2); margin-top: 8px }
+
+/* ── 9. Guilty Placeholder (reuses guilty styles) ── */
+
+/* ── 10. Commute Playlist Detector ── */
+.commute-list { display: flex; flex-direction: column; gap: 10px }
+.commute-card { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; cursor: pointer; transition: border-color .2s, background .15s }
+.commute-card:hover { background: rgba(255,255,255,.02); border-color: var(--border2) }
+.commute-time-badge { background: var(--g); color: #000; font-family: var(--mono); font-size: .68rem; font-weight: 700; border-radius: 4px; padding: 5px 9px; white-space: nowrap; flex-shrink: 0; transition: background .55s }
+body.yt-theme .commute-time-badge { background: var(--g); color: #fff }
+.commute-info { flex: 1; min-width: 0 }
+.commute-label { font-size: .88rem; font-weight: 600; margin-bottom: 3px }
+.commute-meta { font-family: var(--mono); font-size: .58rem; color: var(--muted); margin-bottom: 4px }
+.commute-tracks { font-size: .72rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.commute-consistency { font-family: var(--mono); font-size: .7rem; flex-shrink: 0; align-self: center }
+.commute-card.low-conf { opacity: .55 }
+.commute-card.low-conf .commute-time-badge { background: var(--s3); color: var(--muted); border: 1px solid var(--border2) }
+body.yt-theme .commute-card.low-conf .commute-time-badge { background: var(--s3); color: var(--muted) }
+.commute-expanded { display: none; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px }
+.commute-expanded.open { display: block }
+.commute-track-list { display: flex; flex-wrap: wrap; gap: 5px }
+.commute-track-chip { font-size: .68rem; background: var(--s3); border: 1px solid var(--border); padding: 3px 8px; border-radius: 3px; color: var(--text2) }
+.commute-days-row { display: flex; gap: 3px; margin-top: 8px }
+.commute-day-dot { width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: .48rem; font-weight: 700 }
+.commute-day-dot.on { background: var(--g); color: #000; transition: background .55s }
+body.yt-theme .commute-day-dot.on { background: var(--g); color: #fff }
+.commute-day-dot.off { background: var(--s3); color: var(--muted) }

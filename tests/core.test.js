@@ -1,18 +1,21 @@
 /* Statify core tests — Vitest
-   These run the REAL functions from index.html (extracted by name and evaluated in a sandbox),
+   These run the REAL functions from js/*.js (extracted by name and evaluated in a sandbox),
    not copies, so a regression in the app makes them fail. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+import { readdirSync } from 'node:fs';
+const jsDir = new URL('../js/', import.meta.url);
+const html = [readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
+  ...readdirSync(jsDir).filter(f => f.endsWith('.js')).sort().map(f => readFileSync(new URL(f, jsDir), 'utf8'))].join('\n');
 
 // Pull `function name(...) { ... }` out of index.html with brace matching that skips strings,
 // template literals, regex literals and comments.
 function extract(name) {
   const re = new RegExp(`(?:async\\s+)?function ${name}\\s*\\(`);
   const m = re.exec(html);
-  if (!m) throw new Error(`function ${name} not found in index.html`);
+  if (!m) throw new Error(`function ${name} not found in index.html or js/`);
   let i = html.indexOf('{', m.index), depth = 0;
   for (; i < html.length; i++) {
     const c = html[i];

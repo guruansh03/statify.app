@@ -1,0 +1,79 @@
+/* ═══════════ PHASE 7 STYLES ═══════════ */
+/* Year in Review */
+.p7-yr-sel-row{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.p7-yr-sel{font-family:var(--mono);font-size:.65rem;padding:6px 12px;border-radius:4px;border:1px solid var(--border);background:var(--s1);color:var(--text);cursor:pointer}
+.p7-yr-controls{display:flex;gap:8px;align-items:center}
+.p7-yr-btn{font-family:var(--mono);font-size:.6rem;padding:6px 14px;border-radius:4px;border:1px solid var(--border2);background:none;color:var(--muted);cursor:pointer;transition:all .15s;letter-spacing:.05em}
+.p7-yr-btn:hover,.p7-yr-btn.active{border-color:var(--g);color:var(--g);background:rgba(29,185,84,.08)}
+.p7-yr-btn.play-btn{background:var(--g);border-color:var(--g);color:#000;font-weight:700}
+.p7-yr-btn.play-btn:hover{opacity:.85}
+.p7-yr-stage{position:relative;min-height:340px;background:var(--s1);border-radius:10px;border:1px solid var(--border);overflow:hidden;margin-bottom:14px}
+.p7-yr-month-card{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px;text-align:center;opacity:0;transition:opacity .6s}
+.p7-yr-month-card.active{opacity:1}
+.p7-yr-month-label{font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.p7-yr-month-hero{font-size:2.2rem;font-weight:900;color:var(--text);line-height:1.1;margin-bottom:6px;letter-spacing:-.03em}
+.p7-yr-month-sub{font-size:.8rem;color:var(--muted2);margin-bottom:16px}
+.p7-yr-month-stats{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.p7-yr-stat{text-align:center}
+.p7-yr-stat-val{font-family:var(--mono);font-size:1.1rem;font-weight:700;color:var(--g)}
+.p7-yr-stat-lbl{font-family:var(--mono);font-size:.5rem;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.p7-yr-progress{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.p7-yr-pip{width:8px;height:8px;border-radius:50%;background:var(--border2);cursor:pointer;transition:all .2s;flex-shrink:0}
+.p7-yr-pip.done{background:var(--g);opacity:.5}
+.p7-yr-pip.current{background:var(--g);transform:scale(1.4)}
+/* fullscreen overlay */
+.p7-yr-fullscreen{position:fixed;inset:0;z-index:9000;background:#000;display:none;flex-direction:column;justify-content:center;align-items:center}
+.p7-yr-fullscreen.open{display:flex}
+.p7-yr-fs-close{position:absolute;top:20px;right:24px;font-family:var(--mono);font-size:.7rem;color:var(--muted);cursor:pointer;background:none;border:1px solid var(--border);padding:5px 12px;border-radius:4px}
+.p7-yr-fs-inner{max-width:600px;width:90%;text-align:center}
+
+/* Time Capsule */
+.p7-tc-today{background:linear-gradient(135deg,rgba(29,185,84,.12),rgba(29,185,84,.04));border:1px solid rgba(29,185,84,.4);border-radius:8px;padding:16px 20px;margin-bottom:18px}
+.p7-tc-today-lbl{font-family:var(--mono);font-size:.52rem;letter-spacing:.15em;color:var(--g);margin-bottom:6px}
+.p7-tc-today-title{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:4px}
+.p7-tc-today-sub{font-size:.75rem;color:var(--muted2)}
+.p7-tc-list{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+.p7-tc-item{display:grid;grid-template-columns:80px 1fr;gap:12px;padding:12px 14px;background:var(--s1);border-radius:7px;border:1px solid var(--border)}
+.p7-tc-date-col{text-align:center}
+.p7-tc-yr{font-family:var(--mono);font-size:.58rem;color:var(--muted);display:block}
+.p7-tc-ago{font-family:var(--mono);font-size:.65rem;font-weight:700;color:var(--g)}
+.p7-tc-info-artist{font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:2px}
+.p7-tc-info-track{font-size:.72rem;color:var(--muted2);margin-bottom:4px}
+.p7-tc-info-streams{font-family:var(--mono);font-size:.58rem;color:var(--muted);letter-spacing:.05em}
+
+/* Bar Race */
+.p7-race-controls{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.p7-race-speed{font-family:var(--mono);font-size:.58rem;color:var(--muted);padding:4px 10px;border:1px solid var(--border);border-radius:3px;background:var(--s1);cursor:pointer}
+.p7-race-speed.act{border-color:var(--g);color:var(--g)}
+.p7-race-month-display{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-left:auto}
+.p7-race-stage{background:var(--s1);border-radius:8px;border:1px solid var(--border);padding:16px;min-height:280px;position:relative}
+.p7-race-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;transition:all .4s}
+.p7-race-rank{font-family:var(--mono);font-size:.55rem;color:var(--muted);width:16px;text-align:right;flex-shrink:0}
+.p7-race-artist{font-size:.72rem;color:var(--text);width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p7-race-bar-wrap{flex:1;background:var(--s2);border-radius:3px;overflow:hidden;height:18px}
+.p7-race-bar-fill{height:100%;border-radius:3px;transition:width .4s;background:var(--g)}
+.p7-race-count{font-family:var(--mono);font-size:.55rem;color:var(--muted);width:38px;text-align:right;flex-shrink:0}
+
+/* Mood Playlist */
+.p7-mood-header{background:var(--s1);border-radius:8px;border:1px solid var(--border);padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;gap:14px}
+.p7-mood-icon{font-size:1.8rem}
+.p7-mood-ctx{font-size:.75rem;color:var(--muted2)}
+.p7-mood-ctx strong{color:var(--text);display:block;font-size:.85rem;margin-bottom:2px}
+.p7-mood-track-list{display:flex;flex-direction:column;gap:8px}
+.p7-mood-track{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s1);border-radius:6px;border:1px solid var(--border)}
+.p7-mood-tn{font-family:var(--mono);font-size:.55rem;color:var(--muted);width:18px;text-align:center;flex-shrink:0}
+.p7-mood-info{flex:1;min-width:0}
+.p7-mood-track-name{font-size:.78rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p7-mood-track-artist{font-size:.68rem;color:var(--muted2)}
+.p7-mood-plays{font-family:var(--mono);font-size:.58rem;color:var(--muted)}
+
+/* Next Obsession */
+.p7-pred-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.p7-pred-card{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;overflow:hidden}
+.p7-pred-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--g),transparent)}
+.p7-pred-badge{font-family:var(--mono);font-size:.45rem;letter-spacing:.15em;color:var(--g);margin-bottom:6px;text-transform:uppercase}
+.p7-pred-artist{font-size:.85rem;font-weight:700;color:var(--text);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p7-pred-stat{font-size:.7rem;color:var(--muted2);margin-bottom:8px}
+.p7-pred-spark{display:flex;align-items:flex-end;gap:2px;height:24px}
+.p7-pred-spark-bar{flex:1;background:rgba(29,185,84,.25);border-radius:1px;transition:height .3s}
+.p7-pred-spark-bar.latest{background:var(--g)}

@@ -111,7 +111,7 @@ Supports playback controls (play/pause, skip, previous), progress tracking, and 
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | UI font |
 | [Space Mono](https://fonts.google.com/specimen/Space+Mono) | Monospace labels |
 
-No frameworks. No build step required: the libraries are self-hosted in `vendor/` (same pinned versions as the CDN builds), so the folder can be served as-is. If `index.html` is opened on its own without `vendor/`, it loads the same versions from cdnjs instead. `npm run build` produces the same site in `dist/`.
+No frameworks. No build step required: the libraries are self-hosted in `vendor/` (same pinned versions as the CDN builds), so the folder can be served as-is. If `vendor/` is missing, the page loads the same versions from cdnjs instead. `npm run build` produces the same site in `dist/`.
 
 ---
 
@@ -119,14 +119,25 @@ No frameworks. No build step required: the libraries are self-hosted in `vendor/
 
 ```
 statify.app/
-├── index.html        # Entire app — UI, logic, styles
+├── index.html        # Markup only; loads the files below in order
+├── css/              # Styles, split by area (base first, then each feature phase)
+├── js/               # App code as classic scripts, loaded in this order:
+│   ├── 00-safety.js          escaping and import sanitizing helpers
+│   ├── 01-app-core.js        upload, parsing, dashboard, sessions, export, motion
+│   ├── 02-spotify-live.js    Spotify login (PKCE), now playing, playlists
+│   ├── 03–10-phase*.js       feature phases (insights, personality, sharing, …)
+│   ├── 11-pwa.js             service worker registration
+│   ├── 12-pip-player.js      picture-in-picture now-playing window
+│   └── 13-compare-slider.js  period compare slider
 ├── vendor/           # Self-hosted GSAP, ScrollTrigger, Chart.js, html2canvas, JSZip
 ├── manifest.json     # PWA manifest
-├── sw.js             # Service worker (network-first app, cache-first vendor files)
-├── tests/            # Vitest tests that run the real functions from index.html
-├── vite.config.js    # Optional build (copies vendor/, sw.js, manifest.json into dist/)
+├── sw.js             # Service worker (network-first app files, cache-first vendor)
+├── tests/            # Vitest tests that run the real functions from js/
+├── vite.config.js    # Optional build (copies vendor/, js/, sw.js, manifest.json into dist/)
 └── package.json
 ```
+
+The scripts share one global scope, so order matters: keep new files after the ones they use.
 
 ### Development
 

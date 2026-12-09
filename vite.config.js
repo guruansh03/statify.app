@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite';
 import { cpSync, existsSync } from 'node:fs';
 
-// index.html loads classic (non-module) scripts from vendor/ and registers sw.js, which Vite
+// index.html loads classic (non-module) scripts from vendor/ and js/ and registers sw.js, which Vite
 // does not bundle or copy on its own. Copy them into dist/ so the build output is complete.
 const copyStatic = () => ({
   name: 'statify-copy-static',
   closeBundle() {
-    for (const p of ['vendor', 'sw.js', 'manifest.json']) {
+    for (const p of ['vendor', 'js', 'sw.js', 'manifest.json']) {
       if (existsSync(p)) cpSync(p, `dist/${p}`, { recursive: true });
     }
   }

@@ -2,13 +2,36 @@
    - Pages (navigations) and the app's own files: network-first, so a new deploy is picked up
      on the next load; the cached copy is only used when offline.
    - vendor/ libraries and Google Fonts: cache-first (pinned versions, never change).
+   - css/ and js/ are the app's own files: network-first like the page, precached for offline.
    - Spotify API / auth and any non-GET request: never intercepted.
-   Bump VERSION when vendor/ files change, so old copies are dropped. */
-const VERSION = 'statify-v5';
+   Bump VERSION when files are added, renamed or removed, so old copies are dropped. */
+const VERSION = 'statify-v6';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
+  './css/00-base.css',
+  './css/01-phase2.css',
+  './css/02-phase6-share.css',
+  './css/03-phase5-gamification.css',
+  './css/04-phase4-personality.css',
+  './css/05-phase3.css',
+  './css/06-phase7-cinematic.css',
+  './css/07-phase10-youtube.css',
+  './js/00-safety.js',
+  './js/01-app-core.js',
+  './js/02-spotify-live.js',
+  './js/03-phase2-insights.js',
+  './js/04-phase3-advanced.js',
+  './js/05-phase4-personality.js',
+  './js/06-phase5-gamification.js',
+  './js/07-phase6-share.js',
+  './js/08-phase7-cinematic.js',
+  './js/09-phase8-discovery.js',
+  './js/10-phase10-youtube.js',
+  './js/11-pwa.js',
+  './js/12-pip-player.js',
+  './js/13-compare-slider.js',
   './vendor/gsap.min.js',
   './vendor/ScrollTrigger.min.js',
   './vendor/chart.umd.min.js',
