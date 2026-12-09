@@ -13,36 +13,44 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description"
     content="Analyze your Spotify & YouTube Music listening data. 100% local, private, and beautiful.">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" onerror="console.warn('jszip CDN failed')"></script>
+  <!-- Libraries are self-hosted (same pinned versions as the old CDN tags) so the app works
+       offline through the service worker and no third-party script runs on the page. -->
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
   <script>
-    window._vendorFallbacks={};
-    (function loadFallback(global,cdn,local){
-      if(typeof global==='undefined'){
-        var s=document.createElement('script'); s.src=local; s.async=false;
-        document.head.appendChild(s); console.warn('CDN fallback: '+local);
-      }
-    })(
-      typeof gsap!=='undefined'?gsap:undefined,
-      'gsap','./vendor/gsap.min.js'
-    );
-    window.addEventListener('load',function(){
-      if(typeof Chart==='undefined'){
-        var s=document.createElement('script'); s.src='./vendor/chart.umd.min.js'; s.async=false;
-        document.head.appendChild(s);
-      }
-      if(typeof html2canvas==='undefined'){
-        var s=document.createElement('script'); s.src='./vendor/html2canvas.min.js'; s.async=false;
-        document.head.appendChild(s);
-      }
-      if(typeof JSZip==='undefined'){
-        var s=document.createElement('script'); s.src='./vendor/jszip.min.js'; s.async=false;
-        document.head.appendChild(s);
-      }
-    });
+    /* ── Global safety helpers (used by every script block) ──
+       escHtml: escape a value for HTML text or a double-quoted attribute.
+       cleanText: applied once to every string that comes from an imported file
+       (Spotify JSON, Google Takeout HTML/CSV) and to restored sessions. It swaps
+       markup-breaking characters for look-alike typographic ones so imported data
+       can never inject HTML or break out of inline handler strings, whatever sink
+       it later reaches. API names are passed through cleanText before matching
+       against local data so lookups stay consistent. */
+    function escHtml(str) {
+      return (str == null ? '' : String(str))
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function cleanText(str) {
+      if (str == null) return str;
+      return String(str)
+        .replace(/&(?=#?[a-zA-Z0-9]+;)/g, '\uFF06')  /* & only when it would form an entity */
+        .replace(/</g, '\u2039').replace(/>/g, '\u203A')
+        .replace(/"/g, '\u201D').replace(/'/g, '\u2019')
+        .replace(/`/g, '\u2018').replace(/\\/g, '\u2216');
+    }
+    // cleanText applied to every string (and object key) in a parsed structure
+    function deepClean(v) {
+      if (typeof v === 'string') return cleanText(v);
+      if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = deepClean(v[i]); return v; }
+      if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[cleanText(k)] = deepClean(v[k]); return o; }
+      return v;
+    }
+    // Only http(s) links from imported files may end up in href attributes (blocks javascript: URLs)
+    function safeUrl(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u.trim())) ? u.trim() : ''; }
   </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
@@ -5626,10 +5634,10 @@
   </header>
 
   <!-- Spotify file input -->
-  <input type="file" id="fi" multiple accept=".json" style="display:none"
+  <input type="file" id="fi" multiple accept=".json,.zip" style="display:none"
     onchange="handleFiles(this.files);this.value=''">
   <!-- YouTube file input -->
-  <input type="file" id="fi-yt" multiple accept=".html,.csv" style="display:none"
+  <input type="file" id="fi-yt" multiple accept=".html,.csv,.zip" style="display:none"
     onchange="handleYTFiles(this.files);this.value=''">
 
   <!-- ══════════ HOME / DROPZONE ══════════ -->
@@ -7233,61 +7241,103 @@
     /* ═══════════════════════════════════════
        FILE HANDLING — SPOTIFY
     ═══════════════════════════════════════ */
-    function handleFiles(f) {
-      if (!f.length) return;
-      window._lastFileNames = Array.from(f).map(x => x.name);
-      showLoader('READING FILES...');
-      const r = [];
-      for (const fi of f) r.push(new Promise(res => { const rd = new FileReader(); rd.onload = () => res({ name: fi.name, content: rd.result }); rd.readAsText(fi) }));
-      Promise.all(r).then(res => {
-        showLoader('PARSING...');
-        // P1 fix: parse JSON in a Web Worker to avoid main-thread freeze on large files
-        const workerSrc = `
-          self.onmessage = function(e) {
-            const results = e.data.map(({name, content}) => {
-              try { return {name, data: JSON.parse(content), ok: true}; }
-              catch(err) { return {name, data: null, ok: false}; }
-            });
-            self.postMessage(results);
-          };
-        `;
-        const blob = new Blob([workerSrc], {type: 'application/javascript'});
-        const workerUrl = URL.createObjectURL(blob);
-        const worker = new Worker(workerUrl);
-        worker.onmessage = function(e) {
-          worker.terminate();
-          URL.revokeObjectURL(workerUrl);
-          parseFiles(e.data);
-          saveSessionToDB().catch(()=>{});
-          showDash(false);
-        };
-        worker.onerror = function() {
-          // Fallback: parse synchronously if Worker fails
-          worker.terminate();
-          URL.revokeObjectURL(workerUrl);
-          parseFiles(res.map(({name, content}) => {
-            try { return {name, data: JSON.parse(content), ok: true}; }
-            catch(e) { return {name, data: null, ok: false}; }
-          }));
-          saveSessionToDB().catch(()=>{});
-          showDash(false);
-        };
-        worker.postMessage(res.map(({name, content}) => ({name, content})));
-      });
+    // Expand any .zip in the selection (Spotify / Takeout exports arrive zipped) into plain File objects
+    async function expandZips(fileList, keepExt) {
+      const out = [];
+      for (const fi of Array.from(fileList)) {
+        if (!/\.zip$/i.test(fi.name)) { out.push(fi); continue; }
+        if (typeof JSZip === 'undefined') { console.warn('JSZip unavailable, skipping', fi.name); continue; }
+        try {
+          const zip = await JSZip.loadAsync(fi);
+          const entries = Object.values(zip.files).filter(z => !z.dir && keepExt.test(z.name) && !/(^|\/)__MACOSX\//.test(z.name));
+          for (const z of entries) {
+            const blob = await z.async('blob');
+            out.push(new File([blob], z.name.split('/').pop()));
+          }
+        } catch (e) { console.warn('Could not read zip', fi.name, e); }
+      }
+      return out;
     }
+
+    // Worker reads AND parses the files, so large exports never block the main thread
+    // and the raw text is never held on the main thread.
+    const PARSE_WORKER_SRC = `
+      self.onmessage = async function(e) {
+        const out = [];
+        for (const file of e.data) {
+          try { out.push({ name: file.name, data: JSON.parse(await file.text()), ok: true }); }
+          catch (err) { out.push({ name: file.name, data: null, ok: false }); }
+        }
+        self.postMessage(out);
+      };
+    `;
+    async function parseJsonFilesOnMainThread(files) {
+      const out = [];
+      for (const fi of files) {
+        try { out.push({ name: fi.name, data: JSON.parse(await fi.text()), ok: true }); }
+        catch (e) { out.push({ name: fi.name, data: null, ok: false }); }
+      }
+      return out;
+    }
+    // Failed import: return to the upload screen without wiping a previously saved session
+    function backToDropzone() {
+      setTimeout(() => {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('dropzone').style.display = 'block';
+      }, 1800);
+    }
+    function finishSpotifyParse(parsed) {
+      parseFiles(parsed);
+      if (!S.length) {
+        showLoader('NO LISTENING HISTORY FOUND');
+        backToDropzone();
+        return;
+      }
+      saveSessionToDB().catch(()=>{});
+      showDash(false);
+    }
+
+    async function handleFiles(f) {
+      if (!f.length) return;
+      showLoader('READING FILES...');
+      const files = (await expandZips(f, /\.json$/i)).filter(fi => /\.json$/i.test(fi.name));
+      window._lastFileNames = files.map(x => x.name);
+      if (!files.length) { showLoader('NO .JSON FILES FOUND'); backToDropzone(); return; }
+      showLoader('PARSING...');
+      let worker = null, workerUrl = null;
+      try {
+        workerUrl = URL.createObjectURL(new Blob([PARSE_WORKER_SRC], { type: 'application/javascript' }));
+        worker = new Worker(workerUrl);
+      } catch (e) { worker = null; }
+      if (!worker) { finishSpotifyParse(await parseJsonFilesOnMainThread(files)); return; }
+      const cleanup = () => { worker.terminate(); URL.revokeObjectURL(workerUrl); };
+      worker.onmessage = e => { cleanup(); finishSpotifyParse(e.data); };
+      worker.onerror = async () => { cleanup(); finishSpotifyParse(await parseJsonFilesOnMainThread(files)); };
+      worker.postMessage(files);
+    }
+
+    // Spotify's account-data export (StreamingHistory_music_*.json) writes endTime as
+    // "YYYY-MM-DD HH:MM" in UTC with no zone marker; new Date() would read it as local time.
+    function normalizeSpotifyTs(s) {
+      const raw = s.ts || s.endTime || s.timestamp || '';
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(raw)) {
+        return raw.replace(' ', 'T') + (raw.length === 16 ? ':00' : '') + 'Z';
+      }
+      return raw;
+    }
+
     function parseFiles(res) {
       S = []; lib = null;
       const errors = [];
-      // res can be raw {name,content} (fallback) or pre-parsed {name,data,ok} (worker path)
+      let raw = [];
       for (const item of res) {
         try {
           if (item.ok === false) { errors.push(item.name); continue; }
           const d = item.ok !== undefined ? item.data : JSON.parse(item.content);
           if (!d) { errors.push(item.name); continue; }
           const ln = item.name.toLowerCase();
-          if (ln.includes('streaminghistory') || ln.includes('streaming_history')) { if (Array.isArray(d)) S.push(...d) }
-          else if (ln.includes('yourlibrary') || ln.includes('your_library')) { lib = d }
-          else if (Array.isArray(d) && d[0] && (d[0].endTime || d[0].ts)) { S.push(...d) }
+          if (ln.includes('yourlibrary') || ln.includes('your_library')) { lib = deepClean(d); }
+          else if (Array.isArray(d) && d.length && d[0] && (d[0].endTime || d[0].ts)) { raw.push(...d); }
         } catch (e) { errors.push(item.name); }
       }
       // Show error banner for failed files
@@ -7304,16 +7354,36 @@
         document.body.appendChild(banner);
         setTimeout(() => banner.remove(), 15000);
       }
-      S = S.map(s => ({ ts: s.endTime || s.ts || s.timestamp || '', artist: s.artistName || s.master_metadata_album_artist_name || s.artist || 'Unknown', track: s.trackName || s.master_metadata_track_name || s.track || 'Unknown', ms: s.msPlayed || s.ms_played || s.ms || 0, skipped: s.skipped || false, platform: s.platform || '', fullMs: s.fullMs || 0 }));
+      const seen = new Set();
+      for (const s of raw) {
+        if (!s) continue;
+        const track = s.trackName || s.master_metadata_track_name || s.track;
+        // Podcast episodes, audiobooks and video entries carry no track name: they are not music plays
+        if (!track) continue;
+        const ts = normalizeSpotifyTs(s);
+        const artist = s.artistName || s.master_metadata_album_artist_name || s.artist || 'Unknown';
+        const ms = s.msPlayed || s.ms_played || s.ms || 0;
+        // The same play can appear twice when overlapping exports (or the same file) are dropped together
+        const key = ts + '|' + track + '|' + artist + '|' + ms;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        S.push({
+          ts, artist: cleanText(artist), track: cleanText(track), ms,
+          skipped: s.skipped === true, platform: cleanText(s.platform || ''), fullMs: s.fullMs || 0,
+          uri: s.spotify_track_uri || ''
+        });
+      }
+      S.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
     }
 
     /* ═══════════════════════════════════════
        FILE HANDLING — YOUTUBE
     ═══════════════════════════════════════ */
-    function handleYTFiles(f) {
-      if (!f.length) return;
-      window._lastFileNames = Array.from(f).map(x => x.name);
+    async function handleYTFiles(fileList) {
+      if (!fileList.length) return;
       showLoader('READING YT FILES...');
+      const f = await expandZips(fileList, /\.(html|csv)$/i);
+      window._lastFileNames = f.map(x => x.name);
       const r = [];
       for (const fi of f) {
         // Skip image files and channel/video-metadata CSVs we don't use
@@ -7329,7 +7399,7 @@
           rd.readAsText(fi);
         }));
       }
-      if (!r.length) { showLoader('NO VALID FILES'); return; }
+      if (!r.length) { showLoader('NO VALID FILES'); backToDropzone(); return; }
       Promise.all(r).then(res => {
         showLoader('PARSING ' + res.length + ' FILES...');
         // Parse in next tick so loader renders
@@ -7346,24 +7416,36 @@
       });
     }
     function parseCSVRows(content) {
-      const lines = content.split('\n');
-      if (!lines.length) return [];
-      const header = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g,'').toLowerCase());
+      // RFC 4180: quoted fields may contain commas, escaped quotes ("") and line breaks.
+      // Splitting on '\n' first (old behaviour) broke every multi-line comment/live-chat row.
+      const records = [];
+      let row = [], cur = '', inQ = false;
+      const text = (content || '').replace(/^﻿/, '');
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = false;
+          } else cur += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ',') { row.push(cur); cur = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur); cur = '';
+          records.push(row); row = [];
+        } else cur += ch;
+      }
+      if (cur !== '' || row.length) { row.push(cur); records.push(row); }
+      if (!records.length) return [];
+      const header = records[0].map(h => h.trim().toLowerCase());
       const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        // handle quoted fields with commas inside
-        const cols = [];
-        let cur = ''; let inQ = false;
-        for (const ch of lines[i]) {
-          if (ch === '"') { inQ = !inQ; }
-          else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
-          else cur += ch;
-        }
-        cols.push(cur.trim());
+      for (let r = 1; r < records.length; r++) {
+        const cols = records[r];
         if (cols.length < 2) continue;
-        const row = {};
-        header.forEach((h, idx) => { row[h] = (cols[idx]||'').replace(/^"|"$/g,''); });
-        rows.push(row);
+        const obj = {};
+        header.forEach((h, idx) => { obj[h] = (cols[idx] || '').trim(); });
+        rows.push(obj);
       }
       return rows;
     }
@@ -7584,6 +7666,17 @@
           console.log('music library parsed:', ytMusicData.length);
         }
       }
+      // Neutralize every imported string (titles, channels, comments, playlist names…) and
+      // keep only http(s) links, so file content can never inject markup or javascript: URLs
+      S = deepClean(S);
+      ytSearchData = deepClean(ytSearchData);
+      ytSubscriptions = deepClean(ytSubscriptions).map(x => ({ ...x, url: safeUrl(x.url) }));
+      ytComments = deepClean(ytComments);
+      ytLiveChats = deepClean(ytLiveChats);
+      ytMusicData = deepClean(ytMusicData);
+      ytPlaylists = deepClean(ytPlaylists);
+      Object.keys(ytPlaylists).forEach(k => { ytPlaylists[k] = ytPlaylists[k].map(v => ({ ...v, url: safeUrl(v.url) })); });
+      S.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
       ytWatchData = [...S];
       console.log('=== YT PARSE SUMMARY ===');
       console.log('Watch history:', S.length, 'videos');
@@ -9028,6 +9121,9 @@
         spotifyStreams: isYT ? [] : S,
         ytHistory: isYT ? S : [],
         ytSearchData, ytSubscriptions, ytComments, ytMusicData,
+        ytLiveChats: isYT ? (ytLiveChats || []) : [],
+        ytPlaylists: isYT ? (ytPlaylists || {}) : {},
+        spotifyLibrary: isYT ? null : (lib || null),
         fileNames: window._lastFileNames || []
       };
       return new Promise((res, rej) => {
@@ -9079,7 +9175,7 @@
           <div style="font-size:2rem;margin-bottom:12px">💾</div>
           <div style="font-family:var(--mono);font-size:.65rem;color:var(--g);margin-bottom:8px;letter-spacing:.1em">SAVED SESSION FOUND</div>
           <div style="font-size:1rem;font-weight:700;margin-bottom:6px">${label}</div>
-          <div style="font-family:var(--mono);font-size:.6rem;color:var(--muted);margin-bottom:24px">${files}</div>
+          <div style="font-family:var(--mono);font-size:.6rem;color:var(--muted);margin-bottom:24px">${escHtml(files)}</div>
           <div style="display:flex;gap:10px;justify-content:center">
             <button onclick="restoreSession(window._pendingSession)" style="background:var(--g);color:#000;border:none;padding:10px 24px;border-radius:8px;font-family:var(--mono);font-size:.72rem;font-weight:700;cursor:pointer">▶ RESUME</button>
             <button onclick="discardSession()" style="background:var(--s3);color:var(--txt);border:1px solid var(--border);padding:10px 24px;border-radius:8px;font-family:var(--mono);font-size:.72rem;cursor:pointer">✕ CLEAR</button>
@@ -9092,20 +9188,35 @@
     async function restoreSession(session) {
       document.getElementById('resumeModal')?.remove();
       showLoader('RESTORING SESSION...');
+      // Sessions saved by older versions were stored unsanitized: clean them on the way in
+      window._lastFileNames = session.fileNames || [];
       if (session.type === 'spotify') {
         isYT = false;
-        S = session.spotifyStreams || [];
+        S = deepClean(session.spotifyStreams || []).map(x => ({ ...x, ts: normalizeSpotifyTs(x) }));
+        lib = session.spotifyLibrary ? deepClean(session.spotifyLibrary) : null;
         showDash(false);
       } else {
         isYT = true;
-        S = session.ytHistory || [];
-        ytSearchData = session.ytSearchData || [];
-        ytSubscriptions = session.ytSubscriptions || [];
-        ytComments = session.ytComments || [];
-        ytMusicData = session.ytMusicData || [];
+        applyYTData({
+          history: session.ytHistory, searchData: session.ytSearchData, subscriptions: session.ytSubscriptions,
+          comments: session.ytComments, musicData: session.ytMusicData, liveChats: session.ytLiveChats, playlists: session.ytPlaylists
+        });
         showYTDash(false);
       }
       showToast('Session restored ✓');
+    }
+
+    // Load YouTube data from a saved session or a .statify.json backup (sanitized, links filtered)
+    function applyYTData(d) {
+      S = deepClean(d.history || []);
+      ytSearchData = deepClean(d.searchData || []);
+      ytSubscriptions = deepClean(d.subscriptions || []).map(x => ({ ...x, url: safeUrl(x.url) }));
+      ytComments = deepClean(d.comments || []);
+      ytMusicData = deepClean(d.musicData || []);
+      ytLiveChats = deepClean(d.liveChats || []);
+      ytPlaylists = deepClean(d.playlists || {});
+      Object.keys(ytPlaylists).forEach(k => { ytPlaylists[k] = (ytPlaylists[k] || []).map(v => ({ ...v, url: safeUrl(v.url) })); });
+      ytWatchData = [...S];
     }
 
     async function discardSession() {
@@ -9144,8 +9255,9 @@
         streams_count: S.length,
         topArtists,
         topTracks,
-        spotify: isYT ? {} : { streams: S },
-        youtube: isYT ? { history: S, searchData: ytSearchData, subscriptions: ytSubscriptions, comments: ytComments, musicData: ytMusicData } : {}
+        // streams are stored once (top-level `streams`); older backups repeated them under spotify/youtube
+        spotify: {},
+        youtube: isYT ? { searchData: ytSearchData, subscriptions: ytSubscriptions, comments: ytComments, musicData: ytMusicData, liveChats: ytLiveChats, playlists: ytPlaylists } : {}
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -9261,17 +9373,13 @@
         showLoader('IMPORTING SESSION...');
         if (data.type === 'spotify') {
           isYT = false;
-          S = data.spotify?.streams || [];
+          S = deepClean(data.spotify?.streams || data.streams || []).map(x => ({ ...x, ts: normalizeSpotifyTs(x) }));
           window._lastFileNames = [file.name];
           await saveSessionToDB();
           showDash(false);
         } else {
           isYT = true;
-          S = data.youtube?.history || [];
-          ytSearchData = data.youtube?.searchData || [];
-          ytSubscriptions = data.youtube?.subscriptions || [];
-          ytComments = data.youtube?.comments || [];
-          ytMusicData = data.youtube?.musicData || [];
+          applyYTData({ ...(data.youtube || {}), history: data.youtube?.history || data.streams || [] });
           window._lastFileNames = [file.name];
           await saveSessionToDB();
           showYTDash(false);
@@ -9930,11 +10038,13 @@
       SP._currentTrackId = trackId;
       if (!trackId || !await ensureToken()) return;
       try {
-        const res = await fetch(`https://api.spotify.com/v1/me/tracks/contains?ids=${trackId}`, {
+        // Feb 2026 API: per-type /me/tracks/contains removed -> /me/library/contains?uris=
+        const res = await fetch(`https://api.spotify.com/v1/me/library/contains?uris=${encodeURIComponent('spotify:track:' + trackId)}`, {
           headers: { Authorization: 'Bearer ' + SP.accessToken }
         });
+        if (!res.ok) return;
         const data = await res.json();
-        const liked = data[0] === true;
+        const liked = Array.isArray(data) && data[0] === true;
         SP._currentLiked = liked;
         ['np-like-btn','npb-like-btn','npc-like-btn'].forEach(id => {
           const btn = document.getElementById(id);
@@ -9946,10 +10056,10 @@
       if (!trackId || !await ensureToken()) return;
       const liked = SP._currentLiked;
       const method = liked ? 'DELETE' : 'PUT';
-      await fetch(`https://api.spotify.com/v1/me/tracks?ids=${trackId}`, {
-        method, headers: { Authorization: 'Bearer ' + SP.accessToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: [trackId] })
-      });
+      // Feb 2026 API: PUT/DELETE /me/tracks removed -> /me/library?uris=
+      await fetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent('spotify:track:' + trackId)}`, {
+        method, headers: { Authorization: 'Bearer ' + SP.accessToken }
+      }).catch(() => {});
       checkLiked(trackId);
     }
     async function npfToggleLike() {
@@ -9986,8 +10096,9 @@
       const durMin = Math.round(durMs / 60000 * 10) / 10;
 
       // Local stats from uploaded listening history (S array)
-      const trackName = (track.name || '').toLowerCase();
-      const artistName = (track.artists?.[0]?.name || '').toLowerCase();
+      // cleanText: local data is normalized at ingest, normalize API names the same way before matching
+      const trackName = cleanText(track.name || '').toLowerCase();
+      const artistName = cleanText(track.artists?.[0]?.name || '').toLowerCase();
       const now = new Date();
       const allData = typeof S !== 'undefined' ? S : [];
 
@@ -10085,7 +10196,7 @@
       // Build one card per artist
       container.innerHTML = artists.map((artistObj, idx) => {
         const name = artistObj.name || '—';
-        const nameLower = name.toLowerCase();
+        const nameLower = cleanText(name).toLowerCase();
 
         // Match this specific artist only
         function matchesThisArtist(x) {
@@ -10134,8 +10245,8 @@
 
         return `<div class="npc-artist-stats-wrap">
           <div class="npc-artist-stats-header">
-            <div class="npc-artist-avatar">${imgUrl ? '<img src="'+imgUrl+'" alt="">' : '🎤'}</div>
-            <span class="npc-artist-stats-name">${name}</span>
+            <div class="npc-artist-avatar">${imgUrl ? '<img src="'+escHtml(imgUrl)+'" alt="">' : '🎤'}</div>
+            <span class="npc-artist-stats-name">${escHtml(name)}</span>
             <span class="npc-artist-stats-title">ARTIST</span>
           </div>
           <div class="npc-artist-stats-grid">
@@ -10160,7 +10271,7 @@
             <div class="npc-stat-bar-lbl">LISTENING SHARE</div>
             <div class="npc-stat-bar-bg"><div class="npc-stat-bar-fill" style="width:${sharePct}%"></div></div>
           </div>
-          ${genres.length ? '<div class="npc-artist-genre-row">' + genres.map(g => '<span class="npc-artist-genre-tag">' + g.toUpperCase() + '</span>').join('') + '</div>' : ''}
+          ${genres.length ? '<div class="npc-artist-genre-row">' + genres.map(g => '<span class="npc-artist-genre-tag">' + escHtml(String(g).toUpperCase()) + '</span>').join('') + '</div>' : ''}
         </div>`;
       }).join('');
     }
@@ -10183,8 +10294,8 @@
       const allData = typeof S !== 'undefined' ? S : [];
       if (!allData.length) { badge.textContent = ''; return; }
 
-      const trackName = (track.name || '').toLowerCase();
-      const artistName = (track.artists && track.artists[0] ? track.artists[0].name : '').toLowerCase();
+      const trackName = cleanText(track.name || '').toLowerCase();
+      const artistName = cleanText(track.artists && track.artists[0] ? track.artists[0].name : '').toLowerCase();
 
       // Count plays per unique track
       const trackCounts = {};
@@ -10244,8 +10355,8 @@
         filtered = allData.filter(x => x.ts && x.ts >= cutoff);
       }
 
-      const trackName = (track.name || '').toLowerCase();
-      const artistName = (track.artists && track.artists[0] ? track.artists[0].name : '').toLowerCase();
+      const trackName = cleanText(track.name || '').toLowerCase();
+      const artistName = cleanText(track.artists && track.artists[0] ? track.artists[0].name : '').toLowerCase();
 
       const trackCounts = {};
       filtered.forEach(x => {
@@ -10364,9 +10475,10 @@
       }).join('');
     }
 
-    function escHtml(str) {
-      return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
+    // Feb 2026 API renamed playlist.tracks -> playlist.items; support both shapes
+    function plTotal(p) { return (p && ((p.items && p.items.total) ?? (p.tracks && p.tracks.total))) || 0; }
+
+    /* escHtml + cleanText are defined globally in the first <script> block */
 
     /* ══════════════════════════════════════
        PLAYLISTS PANEL
@@ -10465,7 +10577,7 @@
       } else if (sortKey === 'name') {
         list.sort((a,b) => (a.name||'').localeCompare(b.name||''));
       } else if (sortKey === 'tracks') {
-        list.sort((a,b) => (b.tracks?.total||0) - (a.tracks?.total||0));
+        list.sort((a,b) => plTotal(b) - plTotal(a));
       }
 
       /* group by genre (inferred from playlist name) */
@@ -10503,7 +10615,7 @@
             ${artEl}
             <div class="pl-card-body">
               <div class="pl-card-name">${escHtml(p.name)}</div>
-              <div class="pl-card-meta">${p.tracks?.total||0} tracks${p.public===false?' · 🔒':''}</div>
+              <div class="pl-card-meta">${plTotal(p)} tracks${p.public===false?' · 🔒':''}</div>
             </div>
           </a>`;
         }).join('');
@@ -13798,11 +13910,12 @@ ${top5Artists.map((a,i)=>`<div class="p6-wc-art-item"><div class="p6-wc-rank">#$
         const peakHour = stats.peakHour !== undefined ? stats.peakHour : '—';
         descEl.innerHTML = `<span style="color:var(--text2)">${styleDescs[activeStyle]||''}</span>
           <div style="margin-top:10px;display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:.6rem;color:var(--text2)">
-            <div>🎤 <b style="color:var(--text)">${topArtist}</b> · top artist</div>
+            <div>🎤 <b style="color:var(--text)">${escHtml(topArtist)}</b> · top artist</div>
             <div>🎵 <b style="color:var(--text)">${totalStreams.toLocaleString()}</b> streams</div>
             <div>⏱ <b style="color:var(--text)">${totalHours.toLocaleString()}</b> hours</div>
             <div>🕐 Peak hour: <b style="color:var(--text)">${peakHour}:00</b></div>
 </div>`;
+      }
     }
 
     el.innerHTML = `
@@ -14564,9 +14677,10 @@ ${top.length?`<div class="p7-mood-track-list">${top.map((t,i)=>`
     for (const file of Array.from(files).slice(0, 4)) {
       try {
         const text = await file.text();
-        const data = JSON.parse(text);
+        // Friend profiles are third-party data: sanitize before any of it reaches the page
+        const data = deepClean(JSON.parse(text));
         if (!data.shareable) { showToast('Not a shareable profile — use Export → Shareable Profile'); continue; }
-        const name = file.name.replace('.statify.json','').replace('statify-profile-','') || 'Friend';
+        const name = cleanText(file.name.replace('.statify.json','').replace('statify-profile-','')) || 'Friend';
         window._p8Profiles = window._p8Profiles || [];
         if (window._p8Profiles.length >= 4) window._p8Profiles.pop();
         window._p8Profiles.unshift({ name, data });
@@ -14681,7 +14795,7 @@ ${top.length?`<div class="p7-mood-track-list">${top.map((t,i)=>`
     if (!file) return;
     try {
       const text = await file.text();
-      const data = JSON.parse(text);
+      const data = deepClean(JSON.parse(text)); // third-party file: sanitize
       if (!data.shareable && !data.streams && !Array.isArray(data)) { showToast('Not a shareable profile — use Export → Shareable Profile'); return; }
       // If raw streams, compute topArtists on the fly
       if (!data.topArtists && (data.streams || Array.isArray(data))) {
@@ -14691,7 +14805,7 @@ ${top.length?`<div class="p7-mood-track-list">${top.map((t,i)=>`
         data.topArtists = Object.entries(amap).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([name,count])=>({name,count}));
         if (!data.name) data.name = 'Friend';
       }
-      const name = file.name.replace('.statify.json','').replace('statify-profile-','') || 'Friend';
+      const name = cleanText(file.name.replace('.statify.json','').replace('statify-profile-','')) || 'Friend';
       const vwrap = document.getElementById('tw8-venn-wrap');
       if (vwrap) vwrap.innerHTML = p8BuildVenn({ name, data });
       const note = document.querySelector('.tw8-demo-note');
@@ -15328,60 +15442,12 @@ ${top.length?`<div class="p7-mood-track-list">${top.map((t,i)=>`
 
   <script>
     /* ═══════════════════════════════════════
-       PWA — SERVICE WORKER (cache v3)
-       Fix: removed '/' and './manifest.json' which fail on file://
-       Fix: CDN-only cache with stale-while-revalidate
-       Fix: skip registration entirely on file:// protocol
+       PWA — SERVICE WORKER
     ═══════════════════════════════════════ */
+    // Browsers refuse service workers loaded from blob: URLs, so the old inline-blob
+    // registration always failed. Register the real sw.js file (see sw.js for caching rules).
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      const SW_BLOB = `
-const CACHE='statify-v3';
-const CDN_URLS=[
-  'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-];
-self.addEventListener('install',e=>e.waitUntil(
-  caches.open(CACHE)
-    .then(c=>Promise.allSettled(CDN_URLS.map(u=>c.add(u))))
-    .then(()=>self.skipWaiting())
-));
-self.addEventListener('activate',e=>e.waitUntil(
-  caches.keys()
-    .then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
-    .then(()=>self.clients.claim())
-));
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET') return;
-  const url=e.request.url;
-  // CDN assets: cache-first (they're versioned/immutable)
-  if(url.includes('cdnjs.cloudflare.com')||url.includes('fonts.googleapis.com')||url.includes('fonts.gstatic.com')){
-    e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{
-      if(res&&res.status===200){
-        const clone=res.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,clone));
-      }
-      return res;
-    })));
-    return;
-  }
-  // Everything else: network-first
-  e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));
-});
-`;
-      try {
-        const blob = new Blob([SW_BLOB], { type: 'application/javascript' });
-        const url  = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(url, { scope: './' }).catch(() => {
-          navigator.serviceWorker.register('sw.js').catch(() => {});
-        });
-      } catch(e) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(e => console.warn('SW registration failed', e));
     }
   </script>
 
@@ -15606,8 +15672,8 @@ self.addEventListener('fetch',e=>{
   function _dpipStats(track, artists) {
     const allData = typeof S !== 'undefined' ? S : [];
     if (!allData.length || !track) return { plays: null, mins: null, rank: null, tags: [] };
-    const tn = (track.name || '').toLowerCase();
-    const an = (artists || '').toLowerCase().split(',')[0].trim();
+    const tn = cleanText(track.name || '').toLowerCase();
+    const an = cleanText(artists || '').toLowerCase().split(',')[0].trim();
     const matches = allData.filter(x =>
       (x.track||'').toLowerCase() === tn &&
       (x.artist||'').toLowerCase().includes(an.split(' ')[0])

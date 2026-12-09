@@ -61,16 +61,20 @@
 ### Spotify
 
 1. Go to **Spotify → Account → Privacy Settings → Download your data**
-2. Wait for the email (can take up to 30 days for extended history)
-3. Extract the ZIP and drop the `StreamingHistory_music_*.json` files into Statify
+2. Request **Extended streaming history** (full lifetime data, can take up to 30 days) and/or **Account data** (last year only)
+3. Drop the downloaded `.zip` straight into Statify, or extract it and drop the JSON files:
+   - Extended history: `Streaming_History_Audio_*.json`
+   - Account data: `StreamingHistory_music_*.json`
 4. Optionally drop `YourLibrary.json` for library stats
+
+Podcast, audiobook and video rows are skipped, duplicate rows (e.g. overlapping exports) are removed, and account-data timestamps are read as UTC.
 
 ### YouTube
 
 1. Go to **[Google Takeout](https://takeout.google.com)**
 2. Select **YouTube and YouTube Music** → choose **History** format as HTML
 3. Export and extract the ZIP
-4. Drop any combination of these files into Statify:
+4. Drop the Takeout `.zip`, or any combination of these files, into Statify:
 
 | File | Data |
 |---|---|
@@ -87,12 +91,12 @@
 
 Connect your Spotify account for real-time Now Playing data:
 
-1. Create a free app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
-2. Add your Statify URL as a **Redirect URI** in the app settings
+1. Create an app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard). Since February 2026, Development Mode apps need the owner to have **Spotify Premium**, allow one Client ID per developer and up to five authorized users.
+2. Add your Statify URL as a **Redirect URI** in the app settings, exactly as it appears in the address bar (for example `https://your-site.pages.dev/`, including the trailing slash)
 3. Click **Login** in the Statify header and enter your Client ID
 4. Authorize — you'll be redirected back and connected instantly
 
-Supports playback controls (play/pause, skip, previous), progress tracking, and track liking. Uses PKCE OAuth — your credentials are never exposed.
+Supports playback controls (play/pause, skip, previous), progress tracking, and track liking (via the `/me/library` endpoints introduced in February 2026). Uses PKCE OAuth — your credentials are never exposed. 30-second audio previews depend on Spotify's `preview_url`, which Spotify no longer returns for new apps, so previews are silently skipped when unavailable.
 
 ---
 
@@ -106,7 +110,7 @@ Supports playback controls (play/pause, skip, previous), progress tracking, and 
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | UI font |
 | [Space Mono](https://fonts.google.com/specimen/Space+Mono) | Monospace labels |
 
-No frameworks. No build step. Single `index.html`.
+No frameworks. No build step required: the libraries are self-hosted in `vendor/` (same pinned versions as the CDN builds), so the folder can be served as-is. `npm run build` produces the same site in `dist/`.
 
 ---
 
@@ -114,9 +118,22 @@ No frameworks. No build step. Single `index.html`.
 
 ```
 statify.app/
-├── index.html      # Entire app — UI, logic, styles
-├── manifest.json   # PWA manifest
-└── sw.js           # Service worker (offline support)
+├── index.html        # Entire app — UI, logic, styles
+├── vendor/           # Self-hosted GSAP, ScrollTrigger, Chart.js, html2canvas, JSZip
+├── manifest.json     # PWA manifest
+├── sw.js             # Service worker (network-first app, cache-first vendor files)
+├── tests/            # Vitest tests that run the real functions from index.html
+├── vite.config.js    # Optional build (copies vendor/, sw.js, manifest.json into dist/)
+└── package.json
+```
+
+### Development
+
+```
+npm install
+npm test          # run tests
+npm run dev       # local server on :3000
+npm run build     # production build in dist/
 ```
 
 ---
@@ -137,5 +154,5 @@ Data sourced entirely from official platform exports:
 ---
 
 <div align="center">
-  <sub>Built with ♥ · All data stays on your device · v4.0</sub>
+  <sub>Built with ♥ · All data stays on your device · v4.1</sub>
 </div>
