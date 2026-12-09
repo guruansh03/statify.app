@@ -38,7 +38,8 @@
 - All shared sections: heatmap, calendar, journey, personality, deep stats, genre chart, DNA
 
 ### 🎨 UI & UX
-- Smooth GSAP scroll animations with ScrollTrigger
+- Scroll-linked GSAP animations: panels and cards slide in from the side of their column as you scroll down and slide back out as you scroll up (off with the system's reduced-motion setting)
+- Collapsible sections: the whole row is a keyboard-accessible button with a panel count and a turning chevron, and sections open smoothly
 - Theme toggle: Spotify Green ↔ YouTube Red with full radial ripple transition
 - 6 accent color options (Spotify Green, Cyan, Purple, Rose, Amber, Sky)
 - Light / Dark mode

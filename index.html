@@ -2114,6 +2114,13 @@
     }
 
     /* ═══════════ REVEAL ═══════════ */
+    /* blocks slide in from the sides on scroll; never let that create a sideways scrollbar */
+    html, body { overflow-x: clip }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rv { opacity: 1 !important; transform: none !important }
+    }
+
     .rv {
       opacity: 0;
       transform: translateY(20px)
@@ -2628,49 +2635,79 @@
       color: var(--g)
     }
 
-    /* ═══════════ COLLAPSIBLE SECTIONS ═══════════ */
+    /* ═══════════ COLLAPSIBLE SECTIONS ═══════════
+       Whole row is the button (role=button, keyboard), round chevron that turns,
+       panel count, smooth open. Label keeps the current uppercase Space Mono style. */
     .coll-header {
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      user-select: none
+      gap: 16px;
+      min-height: 48px;
+      user-select: none;
+      border-radius: 6px
     }
 
     .coll-header .sl {
       margin-bottom: 0;
-      flex: 1
+      flex: 1;
+      font-size: 12px;
+      color: #8a8a8a;
+      transition: color .16s ease
+    }
+
+    .coll-header:hover .sl { color: var(--text) }
+    .coll-header:hover .sl::after { background: var(--border2) }
+    .coll-header:focus-visible { outline: 2px solid var(--g); outline-offset: 4px }
+
+    .coll-count {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #8a8a8a;
+      white-space: nowrap
     }
 
     .coll-arrow {
-      width: 20px;
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: .6rem;
-      color: var(--muted);
-      transition: transform .3s;
-      font-family: var(--mono)
+      width: 28px;
+      height: 28px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border2);
+      border-radius: 50%;
+      color: var(--text2);
+      transition: transform .26s cubic-bezier(.22, 1, .36, 1), border-color .16s ease
     }
 
-    .coll-header.collapsed .coll-arrow {
-      transform: rotate(-90deg)
-    }
+    .coll-arrow svg { width: 14px; height: 14px; display: block }
+    .coll-header:hover .coll-arrow { border-color: #444 }
+    .coll-header:not(.collapsed) .coll-arrow { transform: rotate(180deg) }
 
     .coll-body {
-      overflow: hidden;
-      transition: max-height .4s ease, opacity .3s ease;
-      max-height: 3000px;
-      opacity: 1
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr;
+      transition: grid-template-rows .36s cubic-bezier(.22, 1, .36, 1)
     }
 
+    .coll-body > .coll-inner {
+      min-height: 0;
+      min-width: 0;
+      transition: opacity .3s ease .06s, transform .3s ease .06s
+    }
+
+    .coll-body.coll-anim > .coll-inner,
+    .coll-body.collapsed > .coll-inner { overflow: hidden }
+
     .coll-body.collapsed {
-      max-height: 0;
-      opacity: 0;
+      grid-template-rows: 0fr;
       margin-bottom: 0;
       pointer-events: none
     }
+
+    .coll-body.collapsed > .coll-inner { opacity: 0; transform: translateY(6px) }
 
     /* ═══════════ STREAKS CALENDAR ═══════════ */
     .cal-wrap {
@@ -3562,8 +3599,11 @@
       }
 
       .coll-header .sl {
-        font-size: .48rem
+        font-size: 12px;
+        letter-spacing: .12em
       }
+
+      .coll-count { display: none }
 
       .scroll-top {
         bottom: 16px;
@@ -8539,40 +8579,95 @@
       gsap.registerPlugin(ScrollTrigger);
       /* Kill old triggers to prevent stacking on re-render */
       ScrollTrigger.getAll().forEach(t => t.kill());
-      /* Reset any leftover inline opacity from previous render */
-      document.querySelectorAll('.rv,.panel,.pc,.dc,.ac,.dr,.pi,.ri,.sc').forEach(el => {
-        el.style.opacity = ''; el.style.transform = '';
+      const SEL = '.rv,.panel,.pc,.dc,.ac,.dr,.pi,.ri,.sc';
+      /* Reset any leftover inline styles from a previous render */
+      document.querySelectorAll(SEL).forEach(el => { el.style.opacity = ''; el.style.transform = ''; el.style.clipPath = ''; el.style.visibility = ''; delete el.dataset.sm; });
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const setBars = (c, animate) => c.querySelectorAll('[data-target]').forEach((b, i) => {
+        const t = parseFloat(b.dataset.target) || 0;
+        if (animate) gsap.to(b, { width: t + '%', duration: 1.2 + i * .04, delay: i * .05, ease: 'power3.out' });
+        else b.style.width = t + '%';
       });
+
+      /* Hero entrance on load (unchanged) */
       gsap.from('.hero-badge', { opacity: 0, y: 16, duration: .5, delay: .1 });
       gsap.from('.hero-title', { opacity: 0, y: 28, duration: .7, delay: .2, ease: 'power3.out' });
       gsap.from('.hero-sub', { opacity: 0, y: 14, duration: .5, delay: .32 });
       gsap.from('.waveform', { opacity: 0, duration: .6, delay: .44 });
-      gsap.fromTo('.sc', { opacity: 0, y: 22, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .42, stagger: .05, delay: .5, ease: 'back.out(1.5)' });
-      function animBars(c) { c.querySelectorAll('[data-target]').forEach((b, i) => { const t = parseFloat(b.dataset.target) || 0; gsap.to(b, { width: t + '%', duration: 1.2 + i * .04, delay: i * .05, ease: 'power3.out' }) }) }
-      /* Set initial hidden state BEFORE creating triggers */
-      document.querySelectorAll('.rv').forEach(el => gsap.set(el, { opacity: 0, y: 14 }));
-      document.querySelectorAll('.panel,.pc,.dc,.ac,.dr,.pi').forEach(el => gsap.set(el, { opacity: 0, y: 14 }));
-      document.querySelectorAll('.ri').forEach(el => gsap.set(el, { opacity: 0, x: -8 }));
-      /* ScrollTrigger for .rv */
-      document.querySelectorAll('.rv').forEach(el => {
-        ScrollTrigger.create({ trigger: el, start: 'top 92%', onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: .5, ease: 'power2.out' }), once: true });
+
+      if (reduce) {
+        document.querySelectorAll(SEL).forEach(el => gsap.set(el, { opacity: 1, x: 0, y: 0 }));
+        document.querySelectorAll('.panel,.pc,.dc,.ac,.dr,.pi').forEach(el => setBars(el, false));
+        return;
+      }
+
+      /* Scroll-scrubbed motion: progress follows the scroll position, so scrolling up
+         plays it backwards. Blocks come in from the side of the column they sit in;
+         full-width blocks alternate; list rows come from the right one after another;
+         section labels draw in from the left. Transform, opacity and clip-path only. */
+      const vw = () => document.documentElement.clientWidth;
+      const dist = () => (vw() < 700 ? 48 : 110);
+      const st = (el, extra) => Object.assign({ trigger: el, start: 'top 95%', end: 'top 55%', scrub: 0.6 }, extra || {});
+      const sideOf = (el, i) => {
+        const r = el.getBoundingClientRect(), w = vw();
+        if (r.width > w * 0.7) return i % 2 ? 'right' : 'left';
+        const c = (r.left + r.right) / 2;
+        return c < w * 0.47 ? 'left' : c > w * 0.53 ? 'right' : (i % 2 ? 'right' : 'left');
+      };
+      const slide = (el, side, extra) => {
+        const from = { autoAlpha: 0 };
+        if (side === 'left') from.x = -dist(); else if (side === 'right') from.x = dist(); else from.y = 40;
+        gsap.fromTo(el, from, { x: 0, y: 0, autoAlpha: 1, ease: 'none', scrollTrigger: st(el, extra) });
+      };
+      const skip = el => el.closest('#yt-music-dash');
+
+      const pass = initial => {
+      /* Blocks already on the first screen just fade in once */
+      const onLoad = [];
+      /* skip elements not rendered yet (phase sections start hidden); a later pass picks them up */
+      const fresh = el => { if (el.dataset.sm || !el.getClientRects().length) return false; el.dataset.sm = '1'; return true; };
+      const firstScreen = el => el.getBoundingClientRect().top + window.scrollY < window.innerHeight * 0.92;
+
+      /* Section labels and collapsible rows: draw in from the left */
+      document.querySelectorAll('.sl.rv, .coll-header.rv').forEach(el => {
+        if (skip(el) || !fresh(el)) return;
+        if (firstScreen(el)) { onLoad.push(el); return; }
+        gsap.fromTo(el, { autoAlpha: 0, y: 0, clipPath: 'inset(0 100% 0 0)' }, { autoAlpha: 1, y: 0, clipPath: 'inset(0 0% 0 0)', ease: 'none', scrollTrigger: st(el, { end: 'top 60%' }) });
       });
-      /* ScrollTrigger for panels/cards */
-      document.querySelectorAll('.panel,.pc,.dc,.ac,.dr,.pi').forEach(el => {
-        ScrollTrigger.create({ trigger: el, start: 'top 95%', onEnter: () => { gsap.to(el, { opacity: 1, y: 0, duration: .45, ease: 'power2.out' }); animBars(el) }, once: true });
+
+      /* Panels and cards: from the side of their column */
+      let k = 0;
+      document.querySelectorAll('.panel,.pc,.dc,.ac,.dr,.pi,.sc,.rv').forEach(el => {
+        if (skip(el) || el.matches('.sl, .coll-header, .ri') || el.closest('.ri') || !fresh(el)) return;
+        if (el.matches('.rv') && !el.matches('.panel,.pc,.dc,.ac,.dr,.pi,.sc')) {
+          /* wrappers: let the cards inside move, keep the wrapper itself visible */
+          if (el.parentElement.closest('.panel,.pc,.dc,.ac,.dr,.pi,.sc') || el.querySelector('.panel,.pc,.dc,.ac,.dr,.pi,.sc,.ri')) { gsap.set(el, { autoAlpha: 1, y: 0 }); return; }
+        }
+        setBars(el, false);
+        if (firstScreen(el)) { onLoad.push(el); return; }
+        slide(el, sideOf(el, k++));
+        el.querySelectorAll('[data-target]').forEach(b => gsap.fromTo(b, { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: 1, ease: 'none', scrollTrigger: st(el, { start: 'top 90%', end: 'top 50%' }) }));
       });
-      /* ScrollTrigger for list rows */
-      document.querySelectorAll('.ri').forEach((el, i) => {
-        ScrollTrigger.create({ trigger: el, start: 'top 96%', onEnter: () => gsap.to(el, { opacity: 1, x: 0, duration: .3, delay: (i % 15) * .035, ease: 'power2.out' }), once: true });
+
+      /* List rows: from the right, one after another */
+      const rowIdx = new Map();
+      document.querySelectorAll('.ri').forEach(el => {
+        if (skip(el) || !fresh(el)) return;
+        if (firstScreen(el)) { onLoad.push(el); return; }
+        const p = el.parentElement, i = rowIdx.get(p) || 0; rowIdx.set(p, i + 1);
+        const o = Math.min(i, 6) * 2;
+        slide(el, 'right', { start: `top ${98 - o}%`, end: `top ${68 - o}%` });
       });
-      /* Force-reveal elements already in viewport after layout settles */
-      setTimeout(() => {
-        debouncedSTRefresh();
-        document.querySelectorAll('.rv').forEach(el => { const r = el.getBoundingClientRect(); if (r.top < window.innerHeight) gsap.to(el, { opacity: 1, y: 0, duration: .4, ease: 'power2.out' }) });
-        document.querySelectorAll('.panel,.pc,.dc,.ac,.dr,.pi').forEach(el => { const r = el.getBoundingClientRect(); if (r.top < window.innerHeight) { gsap.to(el, { opacity: 1, y: 0, duration: .4, ease: 'power2.out' }); animBars(el) } });
-        document.querySelectorAll('.ri').forEach((el, i) => { const r = el.getBoundingClientRect(); if (r.top < window.innerHeight) gsap.to(el, { opacity: 1, x: 0, duration: .3, delay: i * .025, ease: 'power2.out' }) });
-        document.querySelectorAll('[data-target]').forEach(b => { const r = b.getBoundingClientRect(); if (r.top < window.innerHeight) { gsap.to(b, { width: parseFloat(b.dataset.target) + '%', duration: 1.2, ease: 'power3.out' }) } });
-      }, 900);
+
+      if (onLoad.length) gsap.fromTo(onLoad, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .45, stagger: .04, delay: initial ? .45 : 0, ease: 'power2.out' });
+      onLoad.forEach(el => setBars(el, true));
+      debouncedSTRefresh();
+      };
+      pass(true);
+      /* the phase sections render a little after the main dashboard (200–1100ms) */
+      clearTimeout(window._smPass1); clearTimeout(window._smPass2);
+      window._smPass1 = setTimeout(() => pass(false), 1400);
+      window._smPass2 = setTimeout(() => pass(false), 2600);
     }
 
     /* ═══════════════════════════════════════
@@ -8811,19 +8906,58 @@
     /* ═══════════════════════════════════════
        COLLAPSIBLE TOGGLE
     ═══════════════════════════════════════ */
-    function toggleColl(header) {
-      header.classList.toggle('collapsed');
+    function setCollState(header, collapsed, instant) {
       const body = header.nextElementSibling;
-      if (body && body.classList.contains('coll-body')) {
-        body.classList.toggle('collapsed');
-        if (body.classList.contains('collapsed')) {
-          body.style.maxHeight = '';
-        } else {
-          body.style.maxHeight = 'none';
-        }
+      header.classList.toggle('collapsed', collapsed);
+      header.setAttribute('aria-expanded', String(!collapsed));
+      if (!body || !body.classList.contains('coll-body')) return;
+      if (!instant) {
+        body.classList.add('coll-anim');
+        clearTimeout(body._collT);
+        body._collT = setTimeout(() => body.classList.remove('coll-anim'), 420);
       }
-      setTimeout(() => { if (typeof ScrollTrigger !== 'undefined') debouncedSTRefresh(); }, 400);
+      body.classList.toggle('collapsed', collapsed);
+      body.setAttribute('aria-hidden', String(collapsed));
     }
+    function toggleColl(header) {
+      setCollState(header, !header.classList.contains('collapsed'));
+      setTimeout(() => { if (typeof ScrollTrigger !== 'undefined') debouncedSTRefresh(); }, 420);
+    }
+    /* Upgrade the static collapsible markup once: row becomes a keyboard button with a
+       round chevron and a panel count; body content is wrapped for the smooth open. */
+    function upgradeCollapsibles() {
+      const chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+      document.querySelectorAll('.coll-header').forEach(h => {
+        if (h.dataset.upgraded) return;
+        h.dataset.upgraded = '1';
+        const body = h.nextElementSibling;
+        const hasBody = body && body.classList.contains('coll-body');
+        if (hasBody && !body.querySelector(':scope > .coll-inner')) {
+          const inner = document.createElement('div');
+          inner.className = 'coll-inner';
+          while (body.firstChild) inner.appendChild(body.firstChild);
+          body.appendChild(inner);
+        }
+        const arrow = h.querySelector('.coll-arrow');
+        if (arrow) { arrow.innerHTML = chevron; arrow.setAttribute('aria-hidden', 'true'); }
+        if (hasBody && arrow && !h.querySelector('.coll-count')) {
+          const n = body.querySelectorAll('.panel').length;
+          if (n) {
+            const c = document.createElement('span');
+            c.className = 'coll-count';
+            c.textContent = n + (n === 1 ? ' panel' : ' panels');
+            h.insertBefore(c, arrow);
+          }
+        }
+        h.setAttribute('role', 'button');
+        h.setAttribute('tabindex', '0');
+        h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleColl(h); } });
+        /* header and body states were out of sync for sections that start closed */
+        setCollState(h, hasBody ? body.classList.contains('collapsed') : h.classList.contains('collapsed'), true);
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgradeCollapsibles);
+    else upgradeCollapsibles();
 
     /* ═══════════════════════════════════════
        ACTIVITY CALENDAR (Streaks)
